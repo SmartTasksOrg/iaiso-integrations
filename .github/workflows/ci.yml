@@ -10,6 +10,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}" }
-      - run: python -m pip install pytest
+      - run: python -m pip install pytest "PyJWT[crypto]>=2.8"
       - run: PYTHONPATH=src python -m pytest tests/ -q
       - run: PYTHONPATH=src python -m iaiso_integrations.cli selftest

@@ -113,7 +113,8 @@ def _mint_rs256():
 
 
 def test_oidc_entra_token_verified_and_scope_mapped():
-    import jwt
+    import pytest
+    jwt = pytest.importorskip("jwt")
     from iaiso_integrations.identity import OIDCConsentSource
     priv, pub = _mint_rs256()
     tenant = "contoso"
@@ -139,7 +140,8 @@ def test_oidc_entra_token_verified_and_scope_mapped():
 
 
 def test_oidc_rejects_wrong_issuer_and_expired():
-    import jwt
+    import pytest
+    jwt = pytest.importorskip("jwt")
     from iaiso_integrations.identity import OIDCConsentSource
     priv, pub = _mint_rs256()
     aud = "api://agents"
