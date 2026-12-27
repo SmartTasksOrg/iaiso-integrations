@@ -8,6 +8,8 @@ pip install iaiso-integrations        # zero runtime dependencies · 21 tests gr
 
 Keywords: AI agent security · MCP governance · LangChain / CrewAI / LlamaIndex / AutoGen guardrails · tool-use authorization · prompt-injection blast-radius control · non-human identity · Okta / Microsoft Entra / OIDC for agents · fail-closed agent gate · runaway agent containment.
 
+🏛 **Maps to:** NIST AC/SC · ISO 42001 · EU AI Act Art.14/15 — supporting technical controls + audit evidence, **not** a compliance product (see COMPLIANCE-CROSSWALK.md; not legal advice).
+
 ---
 
 ## 🔎 Symptoms you may be seeing
@@ -93,4 +95,15 @@ Watch a routine call allowed, a runaway loop denied with `pressure:escalate`, an
  ✓ governor plugin verified         against the real governor PluginRegistry (no core change)
 ```
 
-Part of the IAIso family — the implementation layer that satisfies OWASP / NIST / ISO, today. Apache-2.0.
+## 🧩 The rest of the stack — this is one control; the family is the moat
+
+| the gap this package doesn't close alone | the sibling that does |
+|---|---|
+| the in-process engine it wraps | **iaiso** |
+| the out-of-process governor | **iaiso-layer0-governor** |
+| identity / attestation | **sf-smarthardwareguard** |
+| authorization | **sf-smartdelegate** |
+
+Closure is a property of the **stack** (24 installable packages + `iaiso-layer0-governor`, the out-of-process Layer-0 enforcer) plus the infra you run (egress proxy, the hypervisor/KVM host) — not of any single package.
+
+Part of the IAIso family — the implementation layer; the family closes OWASP / NIST / ISO as a stack (see the stack section above). Apache-2.0.

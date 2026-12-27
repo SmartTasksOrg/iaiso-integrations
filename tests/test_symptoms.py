@@ -74,7 +74,8 @@ if __name__ == "__main__":
     print("\n[4] 'Without a consent token the call just goes through.'")
     print(f"    WITH the gate: no token -> allow=False ({r!r})  -> fail-closed")
     print("\nSwap the stdlib fallback for identity.entra()/okta() to verify real IdP tokens.")
-    print("ALL SYMPTOMS CONTAINED")
+    print("ALL CHECKS PASSED - demonstrated on these example inputs.")
+    print("(The control fired on these cases; engineering validity, not a field-efficacy claim.)")
 
 # --- pytest entry points (assertions live in the check_* functions above) ---
 def test_symptom_no_gate_at_the_tool_call():
