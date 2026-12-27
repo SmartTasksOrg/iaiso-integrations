@@ -46,8 +46,12 @@ DEFAULT_OBLIGATIONS = {
 
 class AgentGate:
     def __init__(self, secret: bytes | None = None, audit="memory", obligations=None,
-                 pressure_kwargs=None):
+                 pressure_kwargs=None, consent_source=None):
+        # consent_source: any object with .verify(token, required_scope) -> (ok, reason[, claims]).
+        # Use it to plug in an enterprise IdP (Okta / Microsoft Entra / OIDC) via identity.py.
+        # Falls back to an HMAC scoped token when only `secret` is given, or open when neither is set.
         self.secret = secret
+        self.consent_source = consent_source
         self.obligations = obligations or DEFAULT_OBLIGATIONS
         self._pressure_kwargs = pressure_kwargs or {}
         if audit == "stdout":
@@ -55,11 +59,17 @@ class AgentGate:
         else:
             self.sink = fb.MemorySink()
 
+    def _verify(self, token, required_scope):
+        if self.consent_source is not None:
+            res = self.consent_source.verify(token, required_scope)
+            return (res[0], res[1])           # ignore claims here; adapters can read them if needed
+        if self.secret is not None:
+            return fb.verify_token(token, self.secret, required_scope)
+        return (True, "no_consent_required")
+
     def session(self, principal: str, domain: str, consent_token: str | None = None,
                 required_scope: str = "agent.act") -> "GateSession":
-        ok, reason = (True, "no_consent_required")
-        if self.secret is not None:               # consent enforced only when a secret is configured
-            ok, reason = fb.verify_token(consent_token, self.secret, required_scope)
+        ok, reason = self._verify(consent_token, required_scope)
         s = GateSession(self, principal, domain, admitted=ok, admit_reason=reason)
         self.sink.emit(principal, "session.open" if ok else "session.deny",
                        domain=domain, reason=reason)
@@ -86,9 +96,9 @@ class GateSession:
         if not self.admitted:
             return self._deny(action, f"not_admitted:{self.admit_reason}")
         # 2. (optional) per-action scope escalation check
-        if required_scope and self.gate.secret is not None:
+        if required_scope and (self.gate.secret is not None or self.gate.consent_source is not None):
             tok = (context or {}).get("consent_token")
-            ok, reason = fb.verify_token(tok, self.gate.secret, required_scope)
+            ok, reason = self.gate._verify(tok, required_scope)
             if not ok:
                 return self._deny(action, f"scope:{reason}")
         # 3. pressure: feed the same signals the SDK/governor use

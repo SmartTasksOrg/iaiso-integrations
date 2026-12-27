@@ -68,5 +68,36 @@ iaiso-integrations selftest   # consent fail-closed + pressure escalation + audi
 iaiso-integrations demo       # MCP dispatch allowed, then denied after a runaway loop
 ```
 
-Apache-2.0. Adapters for CrewAI, LlamaIndex, Google ADK, AutoGen, and a sidecar/K8s form follow the
-same `guard()` shim.
+### More framework adapters (0.2.0) — all the same `guard()` shim
+
+```python
+from iaiso_integrations.adapters import crewai, llamaindex, adk, autogen
+crewai.govern_tool(session, tool)                 # CrewAI _run / callable
+llamaindex.govern_tool(session, tool)             # LlamaIndex .call
+agent.before_tool_callback = adk.before_tool_callback(session)   # Google ADK
+fn = autogen.govern_function(session, my_fn)      # AutoGen / AG2
+```
+
+### System level — sidecar (any language, over HTTP)
+
+```python
+from iaiso_integrations.adapters.sidecar import serve
+serve(gate, port=8713)     # POST /guard {principal,domain,action,...} -> {allow,reason,obligations}
+```
+A Go/Rust/Node agent, an Envoy filter, or a K8s admission webhook gets the same decision with no
+in-process SDK. Governance is owned by the platform, not the agent author.
+
+### Enterprise identity — plug into the IdP you already run (`[oidc]` extra)
+
+IAIso admission is "verify a scoped token," so it plugs straight into **Okta / Microsoft Entra ID /
+Auth0 / any OIDC**: verify the IdP JWT (signature via JWKS, issuer/audience/expiry) and map its
+`scp`/`roles`/`groups` claims onto IAIso authority.
+
+```python
+from iaiso_integrations.identity import entra, okta
+src = entra(tenant_id="...", audience="api://agents")      # or okta(domain=..., audience=...)
+gate = AgentGate(consent_source=src)
+session = gate.session("agent-7", "payments", consent_token=bearer_jwt, required_scope="agent.pay")
+```
+
+Apache-2.0.

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "iaiso-integrations"
-version = "0.1.0"
+version = "0.2.0"
 description = "Snap-in governance for AI agent frameworks (MCP, LangChain, ...) and the IAIso Layer-0 governor: fail-closed consent, pressure, and a tamper-evident audit at each framework's native extension point, no agent rewrite."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -15,6 +15,7 @@ dependencies = []
 
 [project.optional-dependencies]
 iaiso = ["iaiso>=0.4"]
+oidc = ["PyJWT[crypto]>=2.8"]
 langchain = ["langchain-core>=0.3"]
 dev = ["pytest>=7"]
 
