@@ -1,10 +1,10 @@
-[build-system]
+﻿[build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "iaiso-integrations"
-version = "0.2.0"
+version = "0.2.1"
 description = "Snap-in governance for AI agent frameworks (MCP, LangChain, ...) and the IAIso Layer-0 governor: fail-closed consent, pressure, and a tamper-evident audit at each framework's native extension point, no agent rewrite."
 readme = "README.md"
 requires-python = ">=3.10"
