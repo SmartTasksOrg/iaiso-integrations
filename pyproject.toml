@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iaiso-integrations"
+version = "0.1.0"
+description = "Snap-in governance for AI agent frameworks (MCP, LangChain, ...) and the IAIso Layer-0 governor: fail-closed consent, pressure, and a tamper-evident audit at each framework's native extension point, no agent rewrite."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "SmartTasks Lab" }]
+keywords = ["iaiso", "ai-agent", "security", "governance", "guardrails", "mcp", "langchain", "owasp-agentic"]
+dependencies = []
+
+[project.optional-dependencies]
+iaiso = ["iaiso>=0.4"]
+langchain = ["langchain-core>=0.3"]
+dev = ["pytest>=7"]
+
+[project.scripts]
+iaiso-integrations = "iaiso_integrations.cli:main"
+
+[project.urls]
+Homepage = "https://iaiso.org"
+Governor = "https://github.com/SmartTasksOrg/iaiso-layer0-governor"
+Repository = "https://github.com/SmartTasksOrg/iaiso-integrations"
+
+[tool.setuptools.packages.find]
+where = ["src"]

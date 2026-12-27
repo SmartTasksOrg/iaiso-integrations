@@ -1,0 +1,12 @@
+{
+  "family": "Smart*",
+  "tool": "IAIsoIntegrations",
+  "version": "0.1.0",
+  "iaiso_section": "Integrations - snap-in adapters",
+  "share_mode": "public",
+  "reference_language": "python",
+  "binds": ["iaiso-layer0-governor", "sf-smarthardwareguard", "sf-consentsync", "sf-process-governor"],
+  "adapters": ["mcp", "langchain", "governor-plugin"],
+  "owasp_agentic_2026": ["tool-misuse", "excessive-agency", "identity-privilege-abuse", "rogue-agents", "insecure-inter-agent-comms"],
+  "links": {"iaiso": "https://iaiso.org", "cloud": "https://smarttasks.cloud"}
+}
