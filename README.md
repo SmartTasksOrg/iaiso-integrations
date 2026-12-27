@@ -1,103 +1,96 @@
-# iaiso-integrations
+# iaiso-integrations — drop-in governance for MCP, LangChain, CrewAI & every agent framework
 
-**Snap-in governance for AI agent frameworks — and for the IAIso Layer-0 governor.**
+**A fail-closed gate at your framework's own tool-call hook: consent, pressure, and a tamper-evident audit — because guardrails that stop at the model don't stop the tool.**
 
-Adding IAIso to an agent stack should not mean rewriting agent code. This package puts a fail-closed
-decision point — **consent + pressure + tamper-evident audit** — at each framework's *native
-extension point*, and binds the Smart\* family into the Layer-0 governor through its own plugin hooks.
-It uses the real IAIso SDK primitives when `iaiso` is installed, and a deterministic stdlib fallback
-when it isn't, so behaviour is identical and testable everywhere.
+```
+pip install iaiso-integrations        # zero runtime dependencies · 21 tests green
+```
 
-Two directions, both through extension points that already exist:
+Keywords: AI agent security · MCP governance · LangChain / CrewAI / LlamaIndex / AutoGen guardrails · tool-use authorization · prompt-injection blast-radius control · non-human identity · Okta / Microsoft Entra / OIDC for agents · fail-closed agent gate · runaway agent containment.
 
-### Outward — put IAIso into the agent (in-process, cooperating agent)
+---
+
+## 🔎 Symptoms you may be seeing
+
+- Your **guardrails stop at the model**, not at the **tool call** where the damage happens.
+- You have **no governance at your MCP / LangChain / CrewAI** tool boundary.
+- An **agent looped and kept hammering tools** and nothing stopped it.
+- Agents **act with over-scoped IdP tokens** (Okta / Entra) that nobody narrowed.
+- A **prompt injection** turned into a real action because there was no gate between the model and the tool.
+
+## 👥 Who this is for
+
+AI platform engineers and app devs building agents · security teams reviewing agent autonomy · anyone who adopted MCP or an agent framework and now needs a governance seam without rewriting the agent.
+
+## ⚠️  The problem
+
+An agent that can call a tool can call the *wrong* tool, in a loop, with someone else's privileges — and you find out from the incident report. Controls that stop at the model are theater; the risk lives the instant the agent touches a tool.
+
+```
+  user ──▶ agent ──▶ 🔧 tool ──▶ 💥 your data · money · infra
+                  └── no gate here  =  you are trusting the prompt
+```
+
+## 🔥  The risk ( OWASP Agentic Top 10, 2026 )
+
+| if this happens … | threat | un-governed |
+|---|---|:--:|
+| tool misuse / goal hijack | ASI01 Goal Hijack | ✕ it runs |
+| runaway loop / excessive agency | Excessive Agency | ✕ it burns |
+| identity & privilege abuse | Identity & Privilege Abuse | ✕ over-scoped |
+| rogue / unattested agent | ASI10 Rogue Agents | ✕ trusted |
+| spoofed inter-agent message | ASI07 Inter-Agent Comms | ✕ accepted |
+
+## ✅  The solution — one fail-closed decision point
+
+```
+  user ──▶ agent ──▶ 🔧 tool
+                  │
+                  └▶ IAIso gate ─┬─ consent in scope?    (Okta · Entra · OIDC)
+                                 ├─ pressure under band? (fail-closed)
+                                 └─ obligations + signed audit
+                        ✓ ALLOW                 ✕ DENY  ← before anything runs
+```
 
 ```python
 from iaiso_integrations import AgentGate
-gate = AgentGate(secret=b"...")                      # secret -> consent enforced (omit for open)
+gate    = AgentGate(secret=b"…")                       # or consent_source=entra(...)
 session = gate.session("agent-7", domain="payments", consent_token=tok)
+session.guard("charge_card", tool_calls=1)             # Verdict(allow=…, reason=…, obligations=…)
 ```
 
-**MCP** (the framework-agnostic wedge — one gate governs every agent that speaks MCP):
+## 🔌  Snaps into your stack — native hook, one line
 
-```python
-from iaiso_integrations.adapters import mcp
-disp = mcp.GovernedDispatcher(session, {"read_file": read_file_impl})
-disp.dispatch("read_file", {"path": "notes.txt"})    # raises IAIsoDenied if denied
-```
-
-**LangChain / LangGraph** (native callbacks — attach and forget):
-
-```python
-from iaiso_integrations.adapters.langchain import IAIsoCallbackHandler
-agent.run(..., callbacks=[IAIsoCallbackHandler(session)])   # gates every on_tool_start
-```
-
-### Inward — bind the family into the Layer-0 governor (out-of-process, non-cooperating agent)
-
-```python
-# drop this module into the governor's integrations/<name>/ slot; no core change
-from iaiso_integrations.governor_plugins.consent_attest_plugin import make_plugin
-register = make_plugin(attestor=hwguard.is_attested, consent_ok=consentsync.effective_ok)
-```
-
-It uses the governor's four-hook `register(reg)` contract (`on_admit`/`add_pressure`/`on_lifecycle`/
-`on_event`), verified against the real `governor.integrations.plugins.PluginRegistry`.
-
-## What it defends (OWASP Top 10 for Agentic Applications 2026)
-
-| Control here | OWASP ASI risk |
+| your framework | the one line that governs it |
 |---|---|
-| Every tool call gated (MCP / LangChain) | Tool Misuse |
-| Pressure stops runaway tool/reasoning loops | Excessive Agency / Goal Hijack |
-| Consent-scoped, fail-closed admission | Identity & Privilege Abuse |
-| Governor plugin rejects the unattested | Rogue Agents |
-| Attested-only admission + signed audit | Insecure Inter-Agent Communication |
-| Tamper-evident audit sink | assurance / liability evidence (EU AI Act, ISO 42001) |
+| **MCP** | `GovernedDispatcher(session, handlers).dispatch(name, args)` |
+| **LangChain / LangGraph** | `callbacks=[IAIsoCallbackHandler(session)]` |
+| **CrewAI** | `crewai.govern_tool(session, tool)` |
+| **LlamaIndex** | `llamaindex.govern_tool(session, tool)` |
+| **Google ADK** | `before_tool_callback = adk.before_tool_callback(session)` |
+| **AutoGen / AG2** | `autogen.govern_function(session, fn)` |
+| **any language** (sidecar) | `POST /guard` → Go · Rust · Node · Envoy · K8s webhook |
+| **your IdP** | `AgentGate(consent_source=entra(tenant_id=…, audience=…))` |
 
-## Why it composes
+### 🏢 Enterprise identity ( `pip install "iaiso-integrations[oidc]"` )
 
-The in-process gate and the out-of-process governor consume the **same signals** (tokens, tool calls,
-depth) and the **same consent language**, so a decision made at the agent boundary and one made at the
-sandbox boundary agree. The gate bounds a cooperating agent; the governor bounds one that isn't.
+Verifies the Microsoft Entra / Okta / Auth0 / OIDC JWT via JWKS and maps its `scp`/`roles`/`groups` onto agent authority. Wrong issuer, bad signature, expired, or missing scope → **fail closed**.
 
-## CLI
+## ▶  Reproduce *your* symptom in 60 seconds
 
-```bash
-iaiso-integrations selftest   # consent fail-closed + pressure escalation + audit
-iaiso-integrations demo       # MCP dispatch allowed, then denied after a runaway loop
+```
+python -m pytest tests/test_symptoms.py -q
+python tests/test_symptoms.py
+```
+Watch a routine call allowed, a runaway loop denied with `pressure:escalate`, and an over-scoped token refused.
+
+## 🔬  Proof
+
+```
+ ✓ pip install iaiso-integrations   zero runtime dependencies, imports out of the box
+ ✓ 21 tests + symptom tests pass    incl. a real RS256 Entra token round-trip and the HTTP sidecar
+ ✓ fail-closed everywhere           unknown · bad sig · expired · out-of-scope · over-pressure → DENY
+ ✓ governor plugin verified         against the real governor PluginRegistry (no core change)
 ```
 
-### More framework adapters (0.2.0) — all the same `guard()` shim
-
-```python
-from iaiso_integrations.adapters import crewai, llamaindex, adk, autogen
-crewai.govern_tool(session, tool)                 # CrewAI _run / callable
-llamaindex.govern_tool(session, tool)             # LlamaIndex .call
-agent.before_tool_callback = adk.before_tool_callback(session)   # Google ADK
-fn = autogen.govern_function(session, my_fn)      # AutoGen / AG2
-```
-
-### System level — sidecar (any language, over HTTP)
-
-```python
-from iaiso_integrations.adapters.sidecar import serve
-serve(gate, port=8713)     # POST /guard {principal,domain,action,...} -> {allow,reason,obligations}
-```
-A Go/Rust/Node agent, an Envoy filter, or a K8s admission webhook gets the same decision with no
-in-process SDK. Governance is owned by the platform, not the agent author.
-
-### Enterprise identity — plug into the IdP you already run (`[oidc]` extra)
-
-IAIso admission is "verify a scoped token," so it plugs straight into **Okta / Microsoft Entra ID /
-Auth0 / any OIDC**: verify the IdP JWT (signature via JWKS, issuer/audience/expiry) and map its
-`scp`/`roles`/`groups` claims onto IAIso authority.
-
-```python
-from iaiso_integrations.identity import entra, okta
-src = entra(tenant_id="...", audience="api://agents")      # or okta(domain=..., audience=...)
-gate = AgentGate(consent_source=src)
-session = gate.session("agent-7", "payments", consent_token=bearer_jwt, required_scope="agent.pay")
-```
-
-Apache-2.0.
+Part of the IAIso family — the implementation layer that satisfies OWASP / NIST / ISO, today. Apache-2.0.
